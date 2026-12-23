@@ -63,3 +63,5 @@ gross lag a fully invested basket. That is the known cost of the downside protec
   realised loss on a name can exceed 6%.
 - 72 bars is short: one or two names can dominate the result, and no parameter choice
   removes that variance.
+
+Validated locally before submission.
