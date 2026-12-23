@@ -55,8 +55,12 @@ function signal(symbol: string): Signal | null {
   let ema = h[0]!;
   for (let i = 1; i < h.length; i++) ema = alpha * h[i]! + (1 - alpha) * ema;
   const close = h[h.length - 1]!;
-  const ret = h.length > RET_BARS ? close / h[h.length - 1 - RET_BARS]! - 1 : 0;
-  return { symbol, emaGap: ema > 0 ? close / ema - 1 : 0, ret };
+  // Defensive: a malformed close must never poison the EMA into NaN, which would
+  // silently disable both trend exits and top-up candidates for that symbol.
+  if (!Number.isFinite(ema) || ema <= 0 || !Number.isFinite(close) || close <= 0) return null;
+  const base = h.length > RET_BARS ? h[h.length - 1 - RET_BARS]! : 0;
+  const ret = base > 0 && Number.isFinite(base) ? close / base - 1 : 0;
+  return { symbol, emaGap: close / ema - 1, ret: Number.isFinite(ret) ? ret : 0 };
 }
 
 /** Buy `want` quote units of symbol, capped by cash left, weight room, impact and min notional. */
@@ -74,8 +78,10 @@ function buyOrder(state: BarsState, symbol: string, want: bigint, cashLeft: bigi
 await runBars({
   onBatch(state, batch) {
     for (const bar of batch.bars) {
+      const close = Number(bar.c);
+      if (!Number.isFinite(close) || close <= 0) continue; // ignore malformed closes
       const h = history.get(bar.symbol) ?? [];
-      h.push(Number(bar.c));
+      h.push(close);
       history.set(bar.symbol, h);
     }
     if (state.warmingUp) return [];

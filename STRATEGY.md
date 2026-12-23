@@ -26,7 +26,9 @@ weight to the names already trending up.
    equity each, only when the gap is over 2% of equity, to limit churn and fees.
 4. **Guardrails:** buys are capped by cash, the harness weight room and a modelled
    pool-impact check (skip above 75 bps impact); slippage caps are 100 bps on buys and
-   250 bps on sells so exits fill. From bar 36, if fewer than 10 orders have been sent, a
+   250 bps on sells so exits fill. Non-finite or non-positive closes are ignored so a
+   malformed bar cannot poison a symbol's EMA into NaN and silently disable its exits.
+   From bar 36, if fewer than 10 orders have been sent, a
    2.5%-of-equity top-up keeps the 8-trade minimum reachable in a flat window.
 
 Parameters are round, conventional values (EMA 24 ≈ one day of hourly bars, 12-bar
